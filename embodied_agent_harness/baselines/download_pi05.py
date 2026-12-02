@@ -1,4 +1,4 @@
-"""Download pinned OpenPI inference files through a proxy-free Chinese mirror."""
+"""Download the final pi0.5 checkpoints and tokenizer at fixed versions."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -8,17 +8,36 @@ import time
 import urllib.request
 import requests
 
-from .download_groot import OPENER, read_json, sha256
+from .download_groot import MIRROR, OPENER, read_json, sha256
+
+VARIANTS = {
+    "human300": ("robocasa/robocasa365_checkpoints", "c484448aba1a9b60a04c9b0ca117241518ea69f3",
+                 "pi05_pretrain_human300/multitask_learning/75000"),
+    "bottle": ("singhh5050/steer-ablation-20261113-pi05", "a2ee789b776e3274116711f8eaf0f010dd3ce6cc",
+               "action_only/checkpoint_4000"),
+}
+TOKENIZER_SHA256 = "8986bb4f423f07f8c7f70d0dbe3526fb2316056c17bae71b1ea975e77a168fc6"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--repo', default='robocasa/robocasa365_checkpoints')
-    parser.add_argument('--revision', default='c484448aba1a9b60a04c9b0ca117241518ea69f3')
-    parser.add_argument('--prefix', default='pi05_pretrain_human300/multitask_learning/75000')
+    parser.add_argument('--variant', choices=VARIANTS, default='human300')
+    parser.add_argument('--tokenizer-cache', type=Path, default=Path('.cache/openpi/big_vision'))
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
-    mirror = 'https://hf-mirror.com'
+    args.repo, args.revision, args.prefix = VARIANTS[args.variant]
+    mirror = MIRROR
+    args.tokenizer_cache.mkdir(parents=True, exist_ok=True)
+    tokenizer = args.tokenizer_cache / 'paligemma_tokenizer.model'
+    if not tokenizer.exists():
+        partial = tokenizer.with_suffix('.partial')
+        with OPENER.open('https://storage.googleapis.com/big_vision/paligemma_tokenizer.model', timeout=120) as response:
+            partial.write_bytes(response.read())
+        if sha256(partial) != TOKENIZER_SHA256:
+            raise ValueError('Tokenizer checksum mismatch')
+        partial.replace(tokenizer)
+    if sha256(tokenizer) != TOKENIZER_SHA256:
+        raise ValueError('Tokenizer checksum mismatch')
     url = f'{mirror}/api/models/{args.repo}/tree/{args.revision}/{args.prefix}?recursive=true'
     entries = read_json(url)
     entries = [e for e in entries if e['type'] == 'file' and

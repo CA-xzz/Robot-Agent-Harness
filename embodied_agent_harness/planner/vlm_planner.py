@@ -101,17 +101,3 @@ class VLMPlanner:
                 raise RuntimeError("Planner output exceeded token budget")
             answer = choice["message"]["content"]
         return extract_policy(answer)
-
-
-class FilePlanner:
-    """Explicitly labelled local/Codex policy input for unpaid integration rehearsals."""
-    mode = "manual"
-
-    def __init__(self, directory):
-        self.directory = Path(directory)
-        self.model = "codex_manual_policy"
-
-    def plan(self, context, observation, schema):
-        specific = self.directory / f"{context.task}_{context.replans}.py"
-        path = specific if specific.exists() else self.directory / f"{context.task}.py"
-        return path.read_text()

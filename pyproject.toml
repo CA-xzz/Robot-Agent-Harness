@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "robot-agent-harness"
-version = "0.1.0"
+version = "0.2.0"
 description = "Vision-language planning and robot skill execution for RoboCasa tasks"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -24,7 +24,7 @@ include = ["embodied_agent_harness*"]
 exclude = ["embodied_agent_harness.tests*", "embodied_agent_harness.results*", "embodied_agent_harness.models*"]
 
 [tool.setuptools.package-data]
-embodied_agent_harness = ["configs/*.yaml", "configs/.env.example", "scripts/*.sh", "baselines/*.sh", "baselines/*requirements.txt"]
+embodied_agent_harness = ["configs/*.yaml", "configs/.env.example", "scripts/*.sh", "baselines/*.sh"]
 
 [tool.pytest.ini_options]
 testpaths = ["embodied_agent_harness/tests"]

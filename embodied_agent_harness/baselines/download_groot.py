@@ -1,14 +1,15 @@
-"""Fetch only official GR00T inference artifacts through a direct Chinese mirror."""
+"""Fetch pinned GR00T inference artifacts and verify their checksums."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import time
 import urllib.request
 
 REPO = "robocasa/robocasa365_checkpoints"
-MIRROR = "https://hf-mirror.com"
+MIRROR = os.environ.get("HF_ENDPOINT", "https://huggingface.co").rstrip("/")
 PREFIX = "gr00t_n1-5/foundation_model_learning/target_posttraining"
 GROUPS = ("composite_seen", "composite_unseen")
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -30,10 +31,9 @@ def sha256(path):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", required=True)
-    parser.add_argument("--metadata-preseeded-from-official", action="store_true",
-                        help="Small JSON files were fetched separately from the same official revision")
+    parser.add_argument("--revision", default="c484448aba1a9b60a04c9b0ca117241518ea69f3")
     args = parser.parse_args()
-    revision = read_json(f"{MIRROR}/api/models/{REPO}")["sha"]
+    revision = args.revision
     root = Path(args.output)
     root.mkdir(parents=True, exist_ok=True)
     for group in GROUPS:
@@ -82,13 +82,10 @@ def main():
                 git_digest = hashlib.sha1(f"blob {len(content)}\0".encode() + content).hexdigest()
                 if git_digest != item["oid"]:
                     raise ValueError(f"Official Git blob mismatch: {target}")
-            preseeded = args.metadata_preseeded_from_official and not relative.endswith(".safetensors")
             row = dict(path=relative, size=target.stat().st_size, sha256=digest,
                        upstream_lfs_sha256=expected,
                        upstream_git_oid=item["oid"],
-                       url=url.replace(MIRROR, "https://huggingface.co") if preseeded else url,
-                       proxy_used=None if preseeded else False,
-                       transfer="preseeded_official_metadata" if preseeded else "mirror_direct")
+                       url=url, proxy_used=False)
             print(json.dumps(dict(group=group, **row)), flush=True)
             return row
 

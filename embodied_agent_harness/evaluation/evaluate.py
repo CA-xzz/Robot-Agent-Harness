@@ -1,7 +1,6 @@
 """Paired-seed evaluation, resumable episode records, CSV/JSON aggregates."""
 import argparse
 import csv
-import hashlib
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -11,11 +10,12 @@ import traceback
 from ..config import load_config
 from ..environments.robocasa_env import RoboCasaEnvironment, TASKS
 from ..harness.context import TaskContext
-from ..planner.vlm_planner import VLMPlanner, FilePlanner
+from ..planner.vlm_planner import VLMPlanner
 from ..planner.subagent_planner import SubagentPlanner
 from ..skills.vla_skill import SmolVLA
 from .direct_vla import run_direct
 from .agent_harness import run_harness
+from .provenance import save_source_snapshot
 
 
 def evaluation_seeds(seed_start, episodes, worker_seeds=None):
@@ -29,19 +29,10 @@ def evaluation_seeds(seed_start, episodes, worker_seeds=None):
     return sorted(worker_seeds)
 
 
-def implementation_fingerprint():
-    root = Path(__file__).resolve().parents[1]
-    files = {}
-    for folder in ("environments", "skills", "harness", "planner", "evaluation"):
-        for path in sorted((root / folder).glob("*.py")):
-            files[str(path.relative_to(root))] = hashlib.sha256(path.read_bytes()).hexdigest()
-    return files
-
-
 def summarize(output):
     output = Path(output)
     rows = [json.loads(p.read_text()) for p in sorted(output.rglob("episode.json"))
-            if p.parent.name in ("direct", "harness", "harness_manual", "harness_subagent")]
+            if p.parent.name in ("direct", "harness", "harness_subagent")]
     summaries = []
     for task in TASKS:
         for method in sorted({r["method"] for r in rows}):
@@ -78,10 +69,9 @@ def main():
     p.add_argument("--seed-start", type=int)
     p.add_argument("--worker-seeds", type=int, nargs="+",
                    help="Fixed worker subset of the declared seed range; use separate worker outputs")
-    p.add_argument("--planner", choices=("api", "manual", "subagent"), default="api")
+    p.add_argument("--planner", choices=("api", "subagent"), default="api")
     p.add_argument("--subagent-timeout", type=float, default=900)
     p.add_argument("--record-video", action="store_true")
-    p.add_argument("--policy-dir", default="embodied_agent_harness/configs/manual_policies")
     p.add_argument("--max-steps", type=int)
     p.add_argument("--output", required=True)
     p.add_argument("--summarize-only", action="store_true")
@@ -93,7 +83,7 @@ def main():
         return
     c = load_config(args.config)
     tasks = args.tasks or c["tasks"]
-    episodes = args.episodes or c["episodes"]
+    episodes = c["episodes"] if args.episodes is None else args.episodes
     seed_start = c["seed_start"] if args.seed_start is None else args.seed_start
     if episodes < 1:
         raise ValueError("episodes must be positive")
@@ -104,12 +94,11 @@ def main():
             planner = VLMPlanner(c["planner_timeout"], c["planner_max_output_tokens"])
         elif args.planner == "subagent":
             planner = SubagentPlanner(args.subagent_timeout)
-        else:
-            planner = FilePlanner(args.policy_dir)
+    implementation = save_source_snapshot(output)
     signature = dict(config=c, tasks=tasks, methods=args.methods, episodes=episodes,
                      vla_conditioning="checkpoint_task_label",
                      reset_protocol="official_scene_replay_v1",
-                     implementation=implementation_fingerprint(),
+                     implementation=implementation,
                      seed_start=seed_start, max_steps=args.max_steps, planner=args.planner,
                      record_video=args.record_video,
                      subagent_timeout=args.subagent_timeout if args.planner == "subagent" else None,

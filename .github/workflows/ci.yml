@@ -25,12 +25,4 @@ jobs:
           find embodied_agent_harness -name '*.sh' -print0 | xargs -0 -n1 bash -n
       - name: Run tests without models or simulator assets
         run: |
-          python -m pytest -q \
-            embodied_agent_harness/tests/test_runtime.py \
-            embodied_agent_harness/tests/test_action_contract.py \
-            embodied_agent_harness/tests/test_subagent_planner.py \
-            embodied_agent_harness/tests/test_groot_client.py \
-            embodied_agent_harness/tests/test_vla_conditioning.py \
-            embodied_agent_harness/tests/test_replanning.py \
-            embodied_agent_harness/tests/test_baseline_evaluation.py \
-            embodied_agent_harness/tests/test_evaluation_shards.py
+          python -m pytest -q
