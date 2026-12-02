@@ -1,0 +1,16 @@
+vla_backend: groot_n15_posttrained
+# The complete checkpoint contains the backbone weights.
+checkpoint: models/groot_n15_posttrained/composite_seen
+backbone: models/groot_n15_posttrained/composite_seen
+checkpoint_by_task:
+  GetToastedBread: models/groot_n15_posttrained/composite_seen
+  PrepareCoffee: models/groot_n15_posttrained/composite_seen
+  RecycleBottlesByType: models/groot_n15_posttrained/composite_unseen
+device: cuda
+split: target
+obj_registries: [objaverse, lightwheel]
+tasks: [GetToastedBread, PrepareCoffee, RecycleBottlesByType]
+episodes: 10
+seed_start: 1000
+episode_timeout: 1800
+results: embodied_agent_harness/results

@@ -1,0 +1,14 @@
+checkpoint: models/smolvla_robocasa
+backbone: models/SmolVLM2-500M-Video-Instruct
+device: cuda
+split: target
+obj_registries: [objaverse, lightwheel]
+tasks: [GetToastedBread, PrepareCoffee, RecycleBottlesByType]
+episodes: 1
+seed_start: 1
+episode_timeout: 1800
+policy_timeout: 900
+max_replans: 8
+planner_timeout: 120
+planner_max_output_tokens: 2200
+results: embodied_agent_harness/results/pilot

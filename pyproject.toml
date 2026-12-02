@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "robot-agent-harness"
+version = "0.1.0"
+description = "Vision-language planning and robot skill execution for RoboCasa tasks"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {file = "LICENSE"}
+authors = [{name = "CA-xzz"}]
+dependencies = ["numpy>=2,<3", "scipy>=1.15,<2", "PyYAML>=6,<7", "Pillow>=10"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "mujoco==3.3.1"]
+
+[project.urls]
+Repository = "https://github.com/CA-xzz/Robot-Agent-Harness"
+Issues = "https://github.com/CA-xzz/Robot-Agent-Harness/issues"
+
+[tool.setuptools.packages.find]
+include = ["embodied_agent_harness*"]
+exclude = ["embodied_agent_harness.tests*", "embodied_agent_harness.results*", "embodied_agent_harness.models*"]
+
+[tool.setuptools.package-data]
+embodied_agent_harness = ["configs/*.yaml", "configs/.env.example", "scripts/*.sh", "baselines/*.sh", "baselines/*requirements.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["embodied_agent_harness/tests"]

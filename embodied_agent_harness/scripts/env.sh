@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+RUA_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-4}"
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
+export MUJOCO_EGL_DEVICE_ID="${MUJOCO_EGL_DEVICE_ID:-${CUDA_VISIBLE_DEVICES%%,*}}"
+RUA_EGL_CACHE="${RUA_EGL_CACHE:-$RUA_ROOT/.cache/nvidia}"
+if [[ -f "$RUA_EGL_CACHE/10_nvidia.json" ]]; then
+  export __EGL_VENDOR_LIBRARY_FILENAMES="$RUA_EGL_CACHE/10_nvidia.json"
+  export LD_LIBRARY_PATH="$RUA_EGL_CACHE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi

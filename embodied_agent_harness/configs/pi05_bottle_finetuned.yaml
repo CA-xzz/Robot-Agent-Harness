@@ -1,0 +1,11 @@
+vla_backend: pi05_bottle_finetuned
+checkpoint: models/pi05_bottle_finetuned
+backbone: models/pi05_bottle_finetuned
+device: cuda
+split: target
+obj_registries: [objaverse, lightwheel]
+tasks: [RecycleBottlesByType]
+episodes: 10
+seed_start: 1000
+episode_timeout: 1800
+results: embodied_agent_harness/results

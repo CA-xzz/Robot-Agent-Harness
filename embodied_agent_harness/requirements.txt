@@ -1,0 +1,3 @@
+# Full pinned Linux inference environment; install with --no-deps.
+# Prefer scripts/setup.sh, which also installs the external source packages.
+-r ../requirements/runtime-linux-cu126.txt
